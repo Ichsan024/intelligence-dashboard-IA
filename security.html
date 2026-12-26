@@ -2030,7 +2030,10 @@ function render(P){
  /* layar 2 */
  var KW=P.kw||{kk:[],ku:[]},KKw=KW.kk||[],KUw=KW.ku||[];
  var kmax=1;KKw.concat(KUw).forEach(function(r){if(r[1]>kmax)kmax=r[1];});
- function cnt(list,name){var n=name.toLowerCase(),c=0;list.forEach(function(r){var t=(r.txt||'').toLowerCase();if(t&&(t.indexOf(n)>=0||n.indexOf(t)>=0))c++;});return c;}
+ var NAMES=KKw.concat(KUw).map(function(r){return String(r[0]).toLowerCase().trim();});
+ /* satu kejadian hanya dihitung untuk SATU keyword (yang paling cocok), agar 'Pencurian aset' tidak ikut menambah 'Pencurian aset kritikal' */
+ function owner(t){if(!t)return '';if(NAMES.indexOf(t)>=0)return t;var best='';NAMES.forEach(function(n){if((t.indexOf(n)>=0||n.indexOf(t)>=0)&&n.length>best.length)best=n;});return best;}
+ function cnt(list,name){var n=name.toLowerCase().trim(),c=0;list.forEach(function(r){var t=(r.txt||'').toLowerCase().trim();if(t&&owner(t)===n)c++;});return c;}
  function bars(el,arr,grad,list){var h='';arr.slice(0,8).forEach(function(r){var c=cnt(list,r[0]);h+='<div class="krow"><span class="n">'+esc(r[0])+'</span><span class="tr"><i class="fill" style="--w:'+(r[1]/kmax*100)+'%;background:'+grad+'"></i></span><span class="v">'+r[1]+'</span><span class="g'+(c?'':' z')+'">'+(c?'● '+c+' kejadian':'0 kejadian')+'</span></div>';});
   if(!arr.length)h='<div class="note">Data keyword belum tersedia</div>';$(el).innerHTML=h;}
  bars('#kk-bars',KKw,'linear-gradient(90deg,#ff6b35,#ffb347)',KKi);
