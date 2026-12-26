@@ -1306,7 +1306,7 @@ function loadIntel(){
     for(var i=0;i<rows.length;i++){for(var j=0;j<rows[i].length;j++)if(/tanggal/i.test(rows[i][j])){hi=i;break;}if(hi>=0)break;}
     if(hi<0)hi=0;
     var headers=rows[hi].map(function(h){return h.toLowerCase().trim();});
-    var data=[];
+    var data=[];window.__skipFuture=0;window.__skipFutureEx='';window.__skipBlank=0;
     var incColNames=['sosial politik','sosial ekonomi','sosial budaya','keamanan umum','keamanan khusus','bencana alam'];
     for(var r=hi+1;r<rows.length;r++){
       var row=rows[r];if(!row||row.length<3)continue;
@@ -1314,6 +1314,9 @@ function loadIntel(){
       var s=tgl.trim().split('/');
       var d=s.length===3?new Date(parseInt(s[2]),parseInt(s[1])-1,parseInt(s[0])):new Date(tgl);
       if(isNaN(d)||d.getFullYear()<2000)continue;
+      // Abaikan baris bertanggal di masa depan (salah ketik / isian di muka)
+      var _te=new Date();_te.setHours(23,59,59,999);
+      if(d>_te){window.__skipFuture=(window.__skipFuture||0)+1;window.__skipFutureEx=window.__skipFutureEx||tgl;try{console.warn('Baris diabaikan (tanggal di masa depan): baris sheet '+(r+1)+' = '+tgl);}catch(e){}continue;}
       var score=parseFloat(getCol(row,headers,'risk score')||getCol(row,headers,'score')||'0')||0;
       var incDesc=[];
       var incColMap={};
@@ -1322,6 +1325,8 @@ function loadIntel(){
         incColMap[col]=val;
         if(val&&!/tdk ada|tidak ada/i.test(val))incDesc.push(val);
       });
+      // Abaikan baris yang seluruh kolom aspeknya masih kosong (belum diisi)
+      if(!incColNames.some(function(c){return incColMap[c];})){window.__skipBlank++;continue;}
       var kkCol  = incColMap['keamanan khusus']||'';
       var kuCol  = incColMap['keamanan umum']||'';
       var speCol = incColMap['sosial ekonomi']||'';
