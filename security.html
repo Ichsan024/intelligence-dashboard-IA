@@ -1874,7 +1874,12 @@ var DAY=864e5;
 
 /* skala layar 1920x1080 */
 var stage=$('#stage');
-function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate('+((innerWidth-1920*s)/2)+'px,'+((innerHeight-1080*s)/2)+'px) scale('+s+')';}
+function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);
+  var ox=(innerWidth-1920*s)/2, oy=(innerHeight-1080*s)/2;
+  /* HD: pakai 'zoom' (digambar langsung pada ukuran layar, tajam) bila didukung; cadangan: transform */
+  if(window.CSS&&CSS.supports&&CSS.supports('zoom','1')){stage.style.transform='none';stage.style.zoom=s;stage.style.left=(ox/s)+'px';stage.style.top=(oy/s)+'px';}
+  else{stage.style.zoom='';stage.style.left='0px';stage.style.top='0px';stage.style.transform='translate('+ox+'px,'+oy+'px) scale('+s+')';}
+}
 addEventListener('resize',fit);fit();
 
 /* jam */
