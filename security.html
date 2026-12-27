@@ -574,6 +574,7 @@ body.tvon>*:not(#tvmode):not(#fs-pill):not(script):not(style){display:none !impo
   <div class="panel" style="border-top:2px solid var(--blue)">
     <div class="ph"><div class="pt bl">REKAPITULASI MINGGUAN</div><div class="ph-tag">RISK SCORE PER MINGGU</div></div>
     <div class="pb">
+      <div id="ta-week-sum"></div>
       <div style="overflow-x:auto">
         <table class="ta-tbl" id="ta-weekly-tbl">
           <thead><tr><th>Mg</th><th>Periode</th><th>Entri</th><th>Max</th><th>Avg</th><th>Trend</th><th>Level</th></tr></thead>
@@ -982,7 +983,7 @@ function renderTrend(data) {
   document.getElementById('ta-insights').innerHTML=insHtml;
 
   // WEEKLY TABLE
-  var tblHtml='';
+  var tblHtml='',stripHtml='';
   wks.forEach(function(wk,i){
     var wd=wkMap[wk];
     var mx=Math.max.apply(null,wd.sc);
@@ -995,6 +996,8 @@ function renderTrend(data) {
     var arrClr=arrow==='↑'?'#ff1a1a':arrow==='↓'?'#00ff88':'#5a7a99';
     function fmtS(tgl){var s=tgl.split('/');if(s.length===3)return s[0]+' '+months[parseInt(s[1])-1];var dt=new Date(tgl);return !isNaN(dt)?dt.getDate()+' '+months[dt.getMonth()]:tgl;}
     var period=fmtS(wd.start)+(wd.start!==wd.end?' – '+fmtS(wd.end):'');
+    stripHtml+='<i title="Mg-'+(i+1)+' · '+period+' · skor maks '+mx+'" style="display:inline-block;width:15px;height:15px;border-radius:3px;margin:0 3px 3px 0;background:'+(hasInc?lvlCl:'rgba(146,208,80,.22)')+'"></i>';
+    if(!hasInc)return;
     tblHtml+='<tr class="'+(hasInc?'ta-hl':'')+'">'
       +'<td style="color:'+(hasInc?'#ff6b35':'var(--muted)')+';font-weight:'+(hasInc?'700':'400')+'">'+(i+1)+(hasInc?' ⚠':'')+'</td>'
       +'<td style="font-size:8px">'+(hasInc?'<strong>':'')+period+(hasInc?'</strong>':'')+'</td>'
@@ -1005,6 +1008,14 @@ function renderTrend(data) {
       +'<td><span class="ta-badge" style="color:'+lvlCl+';border-color:'+lvlCl+'44;font-size:7px">'+lvl+'</span></td>'
       +'</tr>';
   });
+  var incWk=wks.filter(function(w){return Math.max.apply(null,wkMap[w].sc)>0;}).length;
+  var topI=wMax.indexOf(Math.max.apply(null,wMax)),topWd=wkMap[wks[topI]];
+  function fmtW(t){var q=t.split('/');if(q.length===3)return q[0]+' '+months[parseInt(q[1])-1];var dt=new Date(t);return !isNaN(dt)?dt.getDate()+' '+months[dt.getMonth()]:t;}
+  var sumEl=document.getElementById('ta-week-sum');
+  if(sumEl)sumEl.innerHTML='<div style="font-size:12px;line-height:1.6;color:var(--text2);margin-bottom:10px"><b style="color:var(--text)">'+wks.length+' minggu</b> dipantau: <b style="color:var(--green)">'+(wks.length-incWk)+' minggu stabil</b> (skor 0)'
+    +(incWk?' dan <b style="color:#ff6b35">'+incWk+' minggu ada kejadian</b>. Skor tertinggi <b style="color:var(--text)">'+wMax[topI]+'</b>, pertama kali pada Mg-'+(topI+1)+' ('+fmtW(topWd.start)+(topWd.start!==topWd.end?' – '+fmtW(topWd.end):'')+').':'. Tidak ada minggu dengan kejadian.')
+    +'</div><div style="margin-bottom:6px">'+stripHtml+'</div><div style="font-size:10px;color:var(--muted);margin-bottom:12px">Tiap kotak = 1 minggu · hijau pudar = skor 0 · warna lain = level tertinggi minggu itu. Rincian minggu dengan kejadian:</div>';
+  if(!tblHtml)tblHtml='<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px">Tidak ada minggu dengan kejadian</td></tr>';
   var tbody=document.getElementById('ta-weekly-tbl').querySelector('tbody');
   if(tbody)tbody.innerHTML=tblHtml;
 
