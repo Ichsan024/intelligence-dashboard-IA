@@ -514,10 +514,10 @@ body.tvon>*:not(#tvmode):not(#fs-pill):not(script):not(style){display:none !impo
 <div class="ta-stats">
   <div class="ta-sc bl"><div class="ta-sc-lbl">PERIODE</div><div class="ta-sc-val" id="ta-v-hari">—</div><div class="ta-sc-det">HARI DIPANTAU</div></div>
   <div class="ta-sc gr"><div class="ta-sc-lbl">TOTAL ENTRI</div><div class="ta-sc-val" id="ta-v-entri">—</div><div class="ta-sc-det">RECORD DATA</div></div>
-  <div class="ta-sc kk-c"><div class="ta-sc-lbl">INCIDENT</div><div class="ta-sc-val" id="ta-v-inc">—</div><div class="ta-sc-det">KEJADIAN AKTIF</div></div>
+  <div class="ta-sc kk-c"><div class="ta-sc-lbl">HARI INSIDEN</div><div class="ta-sc-val" id="ta-v-inc">—</div><div class="ta-sc-det">HARI DENGAN KEJADIAN</div></div>
   <div class="ta-sc ac"><div class="ta-sc-lbl">MAX SCORE</div><div class="ta-sc-val" id="ta-v-max">—</div><div class="ta-sc-det">SKOR TERTINGGI</div></div>
-  <div class="ta-sc ku-c"><div class="ta-sc-lbl">KK INSIDEN</div><div class="ta-sc-val" id="ta-v-kkinc">—</div><div class="ta-sc-det">KEAMANAN KHUSUS</div></div>
-  <div class="ta-sc pp"><div class="ta-sc-lbl">INC. RATE</div><div class="ta-sc-val" id="ta-v-rate">—</div><div class="ta-sc-det">KK &amp; KU GABUNGAN</div></div>
+  <div class="ta-sc ku-c"><div class="ta-sc-lbl">KK INSIDEN</div><div class="ta-sc-val" id="ta-v-kkinc">—</div><div class="ta-sc-det">HARI KEAMANAN KHUSUS</div></div>
+  <div class="ta-sc pp"><div class="ta-sc-lbl">INC. RATE</div><div class="ta-sc-val" id="ta-v-rate">—</div><div class="ta-sc-det">% HARI DENGAN INSIDEN</div></div>
 </div>
 
 <!-- ROW 1: TIMELINE + DONUT -->
@@ -956,17 +956,26 @@ function renderTrend(data) {
   var tClr=recAvg>prvAvg?'#ff1a1a':recAvg<prvAvg?'var(--green)':'#5a7a99';
   var avgAll=Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length*100)/100;
   var amanPct=Math.round((data.length-incidents)/data.length*100);
+  function avg3(arr){return arr.length?arr.reduce(function(a,b){return a+b;},0)/arr.length:0;}
+  function trendOf(key){var r=avg3(data.slice(-3).map(function(d){return d[key]||0;})),pv=avg3(data.slice(-6,-3).map(function(d){return d[key]||0;}));return r>pv?['↑ NAIK','#ff1a1a']:r<pv?['↓ MEREDA','var(--green)']:['→ STABIL','#5a7a99'];}
+  var tKK=trendOf('kkScore'),tKU=trendOf('kuScore');
+  var maxKK=Math.max.apply(null,kkSc.concat([0])),maxKU=Math.max.apply(null,kuSc.concat([0]));
+  var lastSc=data[data.length-1].score,prevSc=data.length>1?data[data.length-2].score:0;
+  var stPer=lastSc>=15?['DARURAT','#ff1a1a']:lastSc>=10?['SIAGA','#e8731a']:lastSc>=5?['WASPADA','#ffff00']:['TERKENDALI','var(--blue)'];
+  var projTxt=(lastSc===0||lastSc<prevSc)?['RENDAH ↓','var(--green)']:lastSc>=10?['TINGGI','#ff1a1a']:['MENENGAH','var(--accent2)'];
+  var actTxt=lastSc>=15?'Emergency Response Plan':lastSc>=10?'Protokol siaga · koordinasi Polres/TNI':lastSc>=5?'Tingkatkan patroli · koordinasi awal':'Monitoring rutin';
+  function freqBadge(n,c){return n?'<span style="color:'+c+'">'+n+' kejadian</span>':'<span class="ta-badge" style="color:var(--muted);border-color:rgba(90,122,153,.3)">NIHIL</span>';}
   var iData=[
-    {k:'Status Periode',v:'<span class="ta-badge" style="color:var(--blue);border-color:rgba(0,212,255,.4)">TERKENDALI</span>'},
-    {k:'Trend KK (Keamanan Khusus)',v:'<span style="color:var(--green)">→ STABIL · SKOR 0</span>'},
-    {k:'Trend KU (Keamanan Umum)',v:'<span style="color:'+tClr+'">'+tDir+'</span>'},
+    {k:'Status Periode',v:'<span class="ta-badge" style="color:'+stPer[1]+';border-color:rgba(0,212,255,.4)">'+stPer[0]+'</span>'},
+    {k:'Trend KK (Keamanan Khusus)',v:'<span style="color:'+tKK[1]+'">'+tKK[0]+' · SKOR MAKS '+maxKK+'</span>'},
+    {k:'Trend KU (Keamanan Umum)',v:'<span style="color:'+tKU[1]+'">'+tKU[0]+' · SKOR MAKS '+maxKU+'</span>'},
     {k:'Moving Average 3-Titik',v:'<span style="color:var(--accent2)">'+lastMA+' (terakhir)</span>'},
     {k:'Rata-rata Skor Periode',v:'<span style="color:var(--text)">'+avgAll+' / 25 maks</span>'},
-    {k:'Frekuensi Insiden KU',v:'<span style="color:var(--accent)">'+(incidents-kkInc)+' kejadian</span>'},
-    {k:'Frekuensi Insiden KK',v:'<span class="ta-badge" style="color:var(--muted);border-color:rgba(90,122,153,.3)">NIHIL</span>'},
+    {k:'Frekuensi Insiden KU',v:freqBadge(kuInc,'var(--accent)')},
+    {k:'Frekuensi Insiden KK',v:freqBadge(kkInc,'var(--accent)')},
     {k:'Tingkat Aman',v:'<span style="color:var(--green)">'+amanPct+'% dari '+data.length+' entri</span>'},
-    {k:'Proyeksi Minggu Depan',v:'<span class="ta-badge" style="color:var(--green);border-color:rgba(0,255,136,.3)">RENDAH ↓</span>'},
-    {k:'Action Required',v:'<span style="color:var(--ku)">Monitoring · Patrol Ring 1</span>'},
+    {k:'Proyeksi Minggu Depan',v:'<span class="ta-badge" style="color:'+projTxt[1]+';border-color:rgba(0,255,136,.3)">'+projTxt[0]+'</span>'},
+    {k:'Action Required',v:'<span style="color:var(--ku)">'+actTxt+'</span>'},
   ];
   var insHtml='';
   iData.forEach(function(item){insHtml+='<div class="ta-iitem"><span class="ta-ik">'+item.k+'</span><span class="ta-iv">'+item.v+'</span></div>';});
@@ -1013,10 +1022,10 @@ function renderTrend(data) {
       ? incidents+' insiden: <span style="color:var(--tinggi)">'+incSummaryFoot.join(' · ')+'</span>. '
       : 'Tidak ada insiden. '
     )
-    +'KK: <span style="color:var(--green)">NIHIL</span>. '
-    +'KU: '+kuInc+' insiden. '
+    +'KK: '+(kkInc?'<span style="color:var(--tinggi)">'+kkInc+' insiden</span>':'<span style="color:var(--green)">NIHIL</span>')+'. '
+    +'KU: '+(kuInc?kuInc+' insiden':'<span style="color:var(--green)">NIHIL</span>')+'. '
     +'MA-3: <span style="color:var(--accent2)">'+lastMA+'</span>. '
-    +'Proyeksi: <span style="color:var(--green)">RENDAH</span>. · PIC: Daryono / Ichsan';
+    +'Proyeksi: <span style="color:'+projTxt[1]+'">'+projTxt[0].replace(' ↓','')+'</span>. · PIC: Daryono / Ichsan';
   document.getElementById('ta-foot').innerHTML=footTxt;
 
   // ── UPDATE EXECUTIVE SUMMARY — TREND ANALYSIS WORDING ──
@@ -1277,8 +1286,8 @@ function renderIntelData(intelArr){
   drawMiniGauge('mini-gauge-ku',latestScore,25,'#00d4ff','Score: '+latestScore+' | '+latestLevel,statusTxt(latestLevel),lc);
 
   var total=data.length,secure=0,sum=0;
-  data.forEach(function(d){if(!/kritis|ekstrim|sangat.?tinggi/i.test(d.level))secure++;sum+=d.score;});
-  var avg=Math.round(sum/total);
+  data.forEach(function(d){if(!(d.score>0))secure++;sum+=d.score;});
+  var avg=Math.round(sum/total*100)/100;
   var statusColor=latestLevel.indexOf('EKSTRIM')>=0?'var(--kritis)':latestLevel.indexOf('SANGAT')>=0?'var(--sangat)':latestLevel==='TINGGI'?'var(--tinggi)':(latestLevel==='MENENGAH'||latestLevel==='SEDANG')?'var(--sedang)':'var(--green)';
   var aksiMap={'RENDAH':'Lanjutkan monitoring rutin.','MENENGAH':'Tingkatkan frekuensi patroli.','TINGGI':'Aktifkan protokol siaga. Koordinasikan dengan Polres dan TNI.','SANGAT TINGGI':'Aktifkan Crisis Management Team.','EKSTRIM':'Aktifkan Emergency Response Plan.'};
   var domKey=latestLevel.indexOf('EKSTRIM')>=0?'EKSTRIM':latestLevel.indexOf('SANGAT')>=0?'SANGAT TINGGI':latestLevel==='TINGGI'?'TINGGI':(latestLevel==='MENENGAH'||latestLevel==='SEDANG')?'MENENGAH':'RENDAH';
@@ -1379,8 +1388,8 @@ function loadIntel(){
     var latestLevel=(latest.level||'RENDAH').toUpperCase();
     var latestDate=latest.tanggal;
     var total=data.length,secure=0,sum=0;
-    data.forEach(function(d){if(/low.?risk|rendah|secure|aman/i.test(d.status)||(!d.status&&!/kritis|ekstrim|sangat.?tinggi/i.test(d.level)))secure++;sum+=d.score;});
-    var avg=Math.round(sum/total);
+    data.forEach(function(d){if(!(d.score>0))secure++;sum+=d.score;});
+    var avg=Math.round(sum/total*100)/100;
 
     var statusLabel=latestLevel.indexOf('EKSTRIM')>=0?'🚨 DARURAT':latestLevel.indexOf('SANGAT')>=0?'🔴 AWAS':latestLevel==='TINGGI'?'🔶 SIAGA':(latestLevel==='MENENGAH'||latestLevel==='SEDANG')?'⚠️ WASPADA':'✅ AMAN TERKENDALI';
     var statusColor=latestLevel.indexOf('EKSTRIM')>=0?'var(--kritis)':latestLevel.indexOf('SANGAT')>=0?'var(--sangat)':latestLevel==='TINGGI'?'var(--tinggi)':(latestLevel==='MENENGAH'||latestLevel==='SEDANG')?'var(--sedang)':'var(--green)';
@@ -1938,7 +1947,7 @@ function setKpi(id,to,u){var el=$(id);el.setAttribute('data-to',to);if(u)el.setA
 
 function render(P){
  var rows=(P&&P.rows)||[];if(!rows.length)return;
- var N=rows.length,first=day0(rows[0].t),END=day0(rows[N-1].t),last=rows[N-1];
+ var NR=rows.length,N=rows.filter(function(r){return !r.x;}).length,first=day0(rows[0].t),END=day0(rows[NR-1].t),last=rows[NR-1];
  var START=first;if(dd(START,END)>364){START=new Date(END.getTime()-364*DAY);START=day0(START);}
  var inc=rows.filter(function(r){return r.s>0&&r.cat});
  var CATN={KK:'Keamanan Khusus',KU:'Keamanan Umum'};
@@ -1966,7 +1975,7 @@ function render(P){
  var lvl=$('#lvl');lvl.textContent=(last.lv||'RENDAH').toUpperCase();lvl.style.color=COL[act];lvl.style.fontSize=lvl.textContent.length>9?'30px':'42px';
  var chip=$('#st-chip');chip.textContent=STAT[act][0];chip.className='chip '+STAT[act][1];
  $('#st-score').textContent=last.s;
- var prev=N>1?rows[N-2].s:0,proj,pc;
+ var pr=null;for(var q=NR-2;q>=0;q--){if(day0(rows[q].t)<day0(last.t)){pr=rows[q];break;}} var prev=pr?pr.s:0,proj,pc;
  if(last.s===0||last.s<prev){proj='RENDAH ↓';pc='var(--ok)';}else if(last.s>=10){proj='TINGGI ↑';pc='#ff6b6b';}else{proj='MENENGAH →';pc='var(--amber)';}
  var pe=$('#st-proj');pe.textContent=proj;pe.style.color=pc;
 
@@ -2000,9 +2009,9 @@ function render(P){
  $('#k3v').style.width=Math.min(100,mx/25*100)+'%';
 
  /* KPI 4: rekaman aman */
- var safe=N-inc.length,pct=Math.round(safe/N*100);
+ var incDays=inc.filter(function(r){return !r.x;}).length,safe=N-incDays,pct=Math.round(safe/N*100);
  setKpi('#k4n',pct,'%');
- $('#k4a').textContent=safe+' dari '+N+' rekaman';$('#k4b').textContent=inc.length+' insiden tercatat';
+ $('#k4a').textContent=safe+' dari '+N+' rekaman';$('#k4b').textContent=incDays+' hari dengan insiden';
  $('#k4v').style.width=pct+'%';
 
  /* heatmap */
@@ -2155,16 +2164,36 @@ window.TV={update:function(P){try{render(P);}catch(e){console.log('TV render err
     var data = window.__tvLiveData || window.__tvStaticData;
     if(!data || !data.length) return null;
     var order = ['keamanan umum','sosial ekonomi','sosial politik','sosial budaya','bencana alam'];
-    var rows = data.map(function(d){
-      var cols = d.incidentCols || {}, cat = '', txt = '', i;
-      if((d.kkScore || 0) > 0){ cat = 'KK'; if(iss(d.kkKeyword)) txt = d.kkKeyword; }
-      else if((d.score || 0) > 0){
-        cat = 'KU';
-        for(i = 0; i < order.length; i++){ if(iss(cols[order[i]])){ txt = cols[order[i]]; break; } }
-        if(!txt && iss(d.kuKeyword)) txt = d.kuKeyword;
+    var rows = [];
+    data.forEach(function(d){
+      var cols = d.incidentCols || {}, i, t = d._date.getTime();
+      var oth = Math.max(d.kuScore || 0, d.speScore || 0, d.sppScore || 0, d.spbScore || 0, d.bnaScore || 0);
+      var KWL = window.__tvKwL || window.__tvKwS || { kk: [], ku: [] };
+      function kwScore(name, fb){
+        var n = String(name || '').trim().toLowerCase(); if(!n) return fb;
+        var all = (KWL.kk || []).concat(KWL.ku || []);
+        for(var q = 0; q < all.length; q++){ if(String(all[q][0]).trim().toLowerCase() === n) return all[q][1]; }
+        return fb;
       }
-      if(cat && !txt) txt = String(d.incidentDesc || '').split(' | ')[0].replace(/\s*\([^)]*\)\s*$/, '') || 'Insiden';
-      return { t: d._date.getTime(), s: d.score || 0, lv: d.level || levelFromScore(d.score), n: d.nIsu || 0, e: d.esc ? 1 : 0, cat: cat, txt: String(txt).trim() };
+      function add(cat, txt, sc, extra, main){
+        if(!txt) txt = String(d.incidentDesc || '').split(' | ')[0].replace(/\s*\([^)]*\)\s*$/, '') || 'Insiden';
+        rows.push({ t: t, s: sc, lv: d.level || levelFromScore(d.score), n: main ? (d.nIsu || 0) : 0, e: main && d.esc ? 1 : 0, cat: cat, txt: String(txt).trim(), x: extra ? 1 : 0 });
+      }
+      if((d.kkScore || 0) > 0){
+        /* hari dengan dua isu lintas kategori: isu Umum dicatat sebagai kejadian sendiri (baris tambahan, x=1) */
+        if(oth > 0){
+          var tx = ''; for(i = 0; i < order.length; i++){ if(iss(cols[order[i]])){ tx = cols[order[i]]; break; } }
+          if(!tx && iss(d.kuKeyword)) tx = d.kuKeyword;
+          add('KU', tx, kwScore(tx, oth), true, false);
+        }
+        add('KK', iss(d.kkKeyword) ? d.kkKeyword : '', kwScore(d.kkKeyword, d.score || 0), false, true);
+      } else if((d.score || 0) > 0){
+        var tx2 = ''; for(i = 0; i < order.length; i++){ if(iss(cols[order[i]])){ tx2 = cols[order[i]]; break; } }
+        if(!tx2 && iss(d.kuKeyword)) tx2 = d.kuKeyword;
+        add('KU', tx2, d.score || 0, false, true);
+      } else {
+        rows.push({ t: t, s: d.score || 0, lv: d.level || levelFromScore(d.score), n: d.nIsu || 0, e: d.esc ? 1 : 0, cat: '', txt: '' });
+      }
     });
     var kw = window.__tvKwL || window.__tvKwS || { kk: [], ku: [] };
     return { rows: rows, kw: kw, live: !!window.__tvLiveData, sync: window.__tvSyncT || '' };
