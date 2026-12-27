@@ -1617,6 +1617,11 @@ h1 .g{background:linear-gradient(90deg,var(--kk),#ffb347);-webkit-background-cli
 .pill.cls{background:linear-gradient(135deg,#ffd166,#f5a623);color:#1a1200;border:none}
 .pill.mock{color:var(--amber);border-color:var(--amber);border-style:dashed}
 @keyframes pu{50%{opacity:.35;transform:scale(.8)}}
+/* MODE TV UMUM (?tv=1&umum=1): tanpa nama keyword/jenis kejadian, tanpa PIC, tanpa sirene dan banner */
+.umum .pills .pill:not(.live){display:none}
+.umum .khead,.umum #kk-bars,.umum #ku-bars,.umum #kk-note,.umum #ku-note,.umum .inc .mi{display:none!important}
+.umum .mchart{height:380px}
+
 
 /* SCREENS */
 .screen{position:absolute;left:48px;top:182px;width:1824px;height:818px;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .7s ease,transform .7s ease}
@@ -1912,6 +1917,8 @@ function drawGauge(act){
 var CATN={KK:'Keamanan Khusus',KU:'Keamanan Umum'};
 var AC=null,MUTED=false;
 try{var pq=(window.parent&&window.parent.location?window.parent.location.search:'');MUTED=/[?&]mute=1/.test(pq);}catch(e){}
+var UMUM=false;try{UMUM=/[?&]umum=1/.test(pq);}catch(e){}
+if(UMUM){MUTED=true;document.body.classList.add('umum');}
 function unlockAudio(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
 function playAlarm(){
  if(MUTED)return;unlockAudio();if(!AC||AC.state!=='running')return;
@@ -1988,7 +1995,7 @@ function render(P){
   if(mxr.length===1)ds=fd(day0(lm.t));
   else if(mxr.length===2){var a1=day0(mxr[0].t),b1=day0(lm.t);ds=(a1.getMonth()===b1.getMonth()&&a1.getFullYear()===b1.getFullYear())?a1.getDate()+' & '+fd(b1):fd(a1)+' & '+fd(b1);}
   else ds=mxr.length+' kejadian · terakhir '+fd(day0(lm.t));
-  $('#k3a').textContent=lm.txt||'Insiden';$('#k3b').innerHTML=ds+(lm.cat?'<br>'+CATN[lm.cat]:'');
+  $('#k3a').textContent=UMUM?'Skor kejadian tertinggi':(lm.txt||'Insiden');$('#k3b').innerHTML=ds+(lm.cat?'<br>'+CATN[lm.cat]:'');
  }else{$('#k3a').textContent='Tidak ada insiden';$('#k3b').textContent='seluruh rekaman skor 0';}
  $('#k3v').style.width=Math.min(100,mx/25*100)+'%';
 
@@ -2012,7 +2019,7 @@ function render(P){
  STREAK_FROM=-1;LAST_IDX=-1;
  for(k=0;k<cols*7;k++){var d=new Date(gs);d.setDate(d.getDate()+k);var cls='ok',tx='',tt='';
   if(d<START)cls='pre';else if(d>END)cls='fut';
-  else{var ic=IMAP[KEY(d)];if(ic){cls=ic.cat.toLowerCase();tx=CNT[KEY(d)];tt=(ic.txt||'')+' · skor risiko '+ic.s;}}
+  else{var ic=IMAP[KEY(d)];if(ic){cls=ic.cat.toLowerCase();tx=CNT[KEY(d)];tt=UMUM?'':(ic.txt||'')+' · skor risiko '+ic.s;}}
   if(KEY(d)===KEY(END)){cls+=' last';LAST_IDX=k;}
   if(KEY(d)===KEY(sFrom))STREAK_FROM=k;
   html+='<div class="'+cls+'" title="'+esc(d.toLocaleDateString('id-ID')+(tt?' · '+tt:''))+'">'+tx+'</div>';}
@@ -2024,7 +2031,7 @@ function render(P){
  /* insiden terakhir */
  var lst='';
  if(!inc.length)lst='<div class="inc" style="grid-template-columns:1fr"><div class="t" style="color:var(--ok)">✔ Tidak ada insiden tercatat</div></div>';
- inc.slice(-6).reverse().forEach(function(i){var d=new Date(i.t);lst+='<div class="inc'+(NEWKEY!==null&&i.t===NEWKEY?' new':'')+'"><div class="d"><b>'+d.getDate()+'</b><span>'+MON[d.getMonth()]+'</span></div><div class="t"><span>'+esc(i.txt||'Insiden')+'</span><div class="bdg"><em class="'+(i.cat==='KK'?'kkc':'kuc')+'">'+CATN[i.cat]+'</em>'+(i.n>=2?'<em class="mi">'+i.n+' ISU</em>':'')+(i.e?'<em class="mi es">▲ ESKALASI</em>':'')+'</div></div><div class="s'+(i.s===mx?' max':'')+'">'+i.s+'</div></div>';});
+ inc.slice(-6).reverse().forEach(function(i){var d=new Date(i.t);lst+='<div class="inc'+(NEWKEY!==null&&i.t===NEWKEY?' new':'')+'"><div class="d"><b>'+d.getDate()+'</b><span>'+MON[d.getMonth()]+'</span></div><div class="t"><span>'+esc(UMUM?'Kejadian keamanan':(i.txt||'Insiden'))+'</span><div class="bdg"><em class="'+(i.cat==='KK'?'kkc':'kuc')+'">'+CATN[i.cat]+'</em>'+(i.n>=2?'<em class="mi">'+i.n+' ISU</em>':'')+(i.e?'<em class="mi es">▲ ESKALASI</em>':'')+'</div></div><div class="s'+(i.s===mx?' max':'')+'">'+i.s+'</div></div>';});
  $('#inclist').innerHTML=lst;
 
  /* layar 2 */
@@ -2066,7 +2073,7 @@ function render(P){
  $('#f-src').textContent=(P.live?'LIVE · SYNC '+P.sync:'DATA LOKAL (OFFLINE) · per '+fd(END))+' · '+N+' rekaman';
  $('#f-src').className=P.live?'mu':'mu stale';
 
- if(alertNow){fireAlert(alertNow,last);}else if(READY){anim1();setTimeout(placeStreak,30);}
+ if(alertNow&&!UMUM){fireAlert(alertNow,last);}else if(READY){anim1();setTimeout(placeStreak,30);}
 }
 
 /* animasi layar 1 */
